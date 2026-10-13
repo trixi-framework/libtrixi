@@ -36,7 +36,7 @@ jobs:
           - x64
         julia_version:
           - '1.10'
-          - '1.11'
+          - '1.13'
         t8code_version:
           - '4.0.0-26.11'
         hdf5_version:
@@ -45,13 +45,13 @@ jobs:
           - os: ubuntu-latest
             test_type: coverage
             arch: x64
-            julia_version: '1.11'
+            julia_version: '1.13'
             t8code_version: '4.0.0-26.11'
             hdf5_version: '2.3.0'
           - os: macos-latest
             test_type: smoke
             arch: default
-            julia_version: '1.11'
+            julia_version: '1.13'
             t8code_version: '4.0.0-26.11'
     env:
       # Necessary such that libtrixi will not use its own default for the depot path
