@@ -379,9 +379,8 @@ for dep in values(Pkg.dependencies())
     artifacts_toml = joinpath(dep.source, "Artifacts.toml")
     isfile(artifacts_toml) || continue
     artifacts = Pkg.Artifacts.select_downloadable_artifacts(artifacts_toml; include_lazy = true)
-        for name in keys(artifacts)
-            Pkg.Artifacts.ensure_artifact_installed(name, artifacts_toml)
-        end
+    for name in keys(artifacts)
+        Pkg.Artifacts.ensure_artifact_installed(name, artifacts_toml)
     end
 end
 '
