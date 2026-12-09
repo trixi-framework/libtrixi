@@ -124,8 +124,11 @@ module simulationRun_suite
     call check(error, data(1),    1.0_dp)
     call check(error, data(94),   0.99833232379996562_dp)
     call check(error, data(size), 1.0_dp)
+    deallocate(data)
 
     ! Check storing of conservative variables
+    size = ndofs
+    allocate(data(size))
     data(1) = 42.0
     data(ndofs) = 23.0
     call trixi_store_conservative_var(handle, 1, data)
