@@ -114,7 +114,7 @@ jobs:
           mkdir hdf5-local
           cd hdf5-local
           wget https://github.com/HDFGroup/hdf5/archive/refs/tags/${{ matrix.hdf5_version }}.tar.gz
-          tar xf hdf5-${{ matrix.hdf5_version }}.tar.gz
+          tar xf ${{ matrix.hdf5_version }}.tar.gz
           mkdir build
           cd build
           cmake \
