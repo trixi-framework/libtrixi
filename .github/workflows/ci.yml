@@ -47,6 +47,7 @@ jobs:
             arch: x64
             julia_version: '1.11'
             t8code_version: '4.0.0-26.11'
+            hdf5_version: '2.3.0'
           - os: macos-latest
             test_type: smoke
             arch: default
