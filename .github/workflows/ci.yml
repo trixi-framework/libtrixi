@@ -39,6 +39,8 @@ jobs:
           - '1.11'
         t8code_version:
           - '4.0.0-26.11'
+        hdf5_version:
+          - '2.3.0'
         include:
           - os: ubuntu-latest
             test_type: coverage
@@ -51,9 +53,6 @@ jobs:
             julia_version: '1.11'
             t8code_version: '4.0.0-26.11'
     env:
-      # Necessary for HDF5 to play nice with Julia
-      LD_PRELOAD: /lib/x86_64-linux-gnu/libcurl.so.4 /lib/x86_64-linux-gnu/libssh2.so.1
-
       # Necessary such that libtrixi will not use its own default for the depot path
       JULIA_DEPOT_PATH: ~/.julia
     steps:
@@ -69,6 +68,14 @@ jobs:
         with:
           path: ./t8code-local
           key: ${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.t8code_version }}
+
+      - name: Enable HDF5 cache
+        if: ${{ matrix.os == 'ubuntu-latest' }}
+        id: cache-hdf5
+        uses: actions/cache@v6
+        with:
+          path: ./hdf5-local
+          key: hdf5-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.hdf5_version }}
 
       - name: Install Julia
         uses: julia-actions/setup-julia@v3
@@ -86,12 +93,10 @@ jobs:
       - name: Install dependencies available with `apt-get`
         if: ${{ matrix.os == 'ubuntu-latest' }}
         # - MPI
-        # - HDF5
         # - Google Test
         # - Coverage (lcov)
         run: |
           sudo apt-get install -y openmpi-bin libopenmpi-dev \
-                                  libhdf5-openmpi-dev \
                                   libgtest-dev \
                                   lcov
 
@@ -99,6 +104,39 @@ jobs:
         if: ${{ matrix.os == 'macos-latest' }}
         run: |
           brew install cmake gcc open-mpi hdf5 googletest
+
+      - name: Install HDF5
+        if: ${{ matrix.os == 'ubuntu-latest' && steps.cache-hdf5.outputs.cache-hit != 'true' }}
+        # Ubuntu's HDF5 has the S3 driver (ROS3) enabled and thus links against the system
+        # libcurl, which is incompatible with Julia's bundled libcurl because of symbol
+        # versions (CURL_OPENSSL_4)
+        run: |
+          mkdir hdf5-local
+          cd hdf5-local
+          wget https://github.com/HDFGroup/hdf5/archive/refs/tags/${hdf5_version}.tar.gz
+          tar xf hdf5-${hdf5_version}.tar.gz
+          mkdir build
+          cd build
+          cmake \
+              -DCMAKE_C_COMPILER=mpicc \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_INSTALL_PREFIX="$PWD/../prefix" \
+              -DBUILD_SHARED_LIBS=ON \
+              -DBUILD_STATIC_LIBS=OFF \
+              -DBUILD_TESTING=OFF \
+              -DHDF5_ENABLE_PARALLEL=ON \
+              -DHDF5_ENABLER_OS3_VFD=OFF \
+              -DHDF5_BUILD_FORTRAN=OFF \
+              -DHDF5_BUILD_CPP_LIB=OFF \
+              -DHDF5_BUILD_JAVA=OFF \
+              -DHDF5_BUILD_TOOLS=OFF \
+              -DHDF5_BUILD_EXAMPLES=OFF \
+              ../hdf5-${hdf5_version}
+          make -j 2
+          make install
+          # Keep cache small
+          cd ..
+          rm -rf build hdf5-${hdf5_version} hdf5-${hdf5_version}.tar.gz
 
       - name: Install t8code
         if: steps.cache-t8code.outputs.cache-hit != 'true'
@@ -128,6 +166,9 @@ jobs:
               ../T8CODE-${T8CODE_VERSION}-Source
           make -j 2
           make install
+          # Keep cache small
+          cd ..
+          rm -rf build T8CODE-${T8CODE_VERSION}-Source T8CODE-${T8CODE_VERSION}-Source.tar.gz
 
       - name: Configure (test_type == 'regular')
         if: ${{ matrix.test_type == 'regular' || matrix.test_type == 'smoke'}}
@@ -200,7 +241,7 @@ jobs:
             MPI_SWITCH=(--mpi-library "$(brew --prefix open-mpi)/lib/libmpi.dylib")
             SO_EXT="dylib"
           else
-            HDF5_LIBRARY=/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.so
+            HDF5_LIBRARY=../hdf5-local/prefix/lib/libhdf5.so
             MPI_SWITCH=()
             SO_EXT="so"
           fi
@@ -215,7 +256,6 @@ jobs:
               --t8code-library ../t8code-local/prefix/lib/libt8.so \
               --julia-depot ~/.julia \
               --force
-        continue-on-error: true # HDF5_jll hotfix (see https://github.com/trixi-framework/libtrixi/pull/241)
 
       - name: Initialize project directory (test_type == 'package-compiler')
         if: ${{ matrix.test_type == 'package-compiler' }}
@@ -229,11 +269,10 @@ jobs:
           cd libtrixi-julia
           mkdir julia-depot
           ../utils/libtrixi-init-julia .. \
-              --hdf5-library /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.so \
+              --hdf5-library ../hdf5-local/prefix/lib/libhdf5.so \
               --t8code-library ../t8code-local/prefix/lib/libt8.so \
               --julia-depot ~/.julia \
               --force
-        continue-on-error: true # HDF5_jll hotfix (see https://github.com/trixi-framework/libtrixi/pull/241)
 
       - name: Configure (test_type == 'package-compiler')
         if: ${{ matrix.test_type == 'package-compiler' }}
@@ -279,7 +318,6 @@ jobs:
           check_bounds: 'auto'
         env:
           LIBTRIXI_DEBUG: all
-          LD_PRELOAD: "" # Disable preloading libcurl.so since it does not work with the JLL-provided libhdf5.so
 
       - name: Run examples (all)
         if: ${{ matrix.test_type == 'regular' || matrix.test_type == 'coverage' }}
