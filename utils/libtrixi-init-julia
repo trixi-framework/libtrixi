@@ -200,11 +200,12 @@ if [ -z "$LIBTRIXI_HDF5_LIBRARY" ]; then
 else
   hdf5_libdir="$(dirname $LIBTRIXI_HDF5_LIBRARY)"
 fi
-hdf5_library="$hdf5_libdir/libhdf5.$shared_library_suffix"
+hdf5_libdir_abs="$(cd $hdf5_libdir && pwd)"
+hdf5_library="$hdf5_libdir_abs/libhdf5.$shared_library_suffix"
 if [ ! -f "$hdf5_library" ]; then
   die "hdf5 library '$hdf5_library' not found" 2
 fi
-hdf5_hl_library="$hdf5_libdir/libhdf5_hl.$shared_library_suffix"
+hdf5_hl_library="$hdf5_libdir_abs/libhdf5_hl.$shared_library_suffix"
 if [ ! -f "$hdf5_hl_library" ]; then
   die "hdf5 library '$hdf5_hl_library' not found" 2
 fi
