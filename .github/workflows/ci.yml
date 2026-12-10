@@ -56,6 +56,8 @@ jobs:
     env:
       # Necessary such that libtrixi will not use its own default for the depot path
       JULIA_DEPOT_PATH: ~/.julia
+      # Silence some warnings
+      OMPI_MCA_osc: ^ucx
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
