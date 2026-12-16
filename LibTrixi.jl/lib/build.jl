@@ -4,10 +4,10 @@
 start_time = time()
 
 # Ensure correct usage
-if length(ARGS) < 2 || "-h" in ARGS || "--help" in ARGS
+if !(2 <= length(ARGS) <= 3) || "-h" in ARGS || "--help" in ARGS
     project = relpath(@__DIR__)
     println("""
-            usage: julia --project=$project $PROGRAM_FILE PACKAGE_OR_PROJECT_DIR DEST_DIR
+            usage: julia --project=$project $PROGRAM_FILE PACKAGE_OR_PROJECT_DIR DEST_DIR [CPU_TARGET]
 
             Build libtrixi as a library directly from the Julia sources using PackageCompiler.jl.
 
@@ -15,6 +15,11 @@ if length(ARGS) < 2 || "-h" in ARGS || "--help" in ARGS
                 PACKAGE_OR_PROJECT_DIR
                                 Path to the package or project directory that should be compiled.
                 DEST_DIR        Directory where the library bundle should be created.
+
+            optional positional arguments:
+                CPU_TARGET      CPU target(s) to compile for, e.g., "native" (see
+                                https://docs.julialang.org/en/v1/devdocs/sysimg/#Specifying-multiple-system-image-targets).
+                                If omitted, the default of PackageCompiler.jl is used.
             """)
     exit(1)
 end
@@ -72,8 +77,10 @@ include_lazy_artifacts = false
 # Do not include transitive dependencies unless really needed
 include_transitive_dependencies = false
 
-# Restrict build to native CPU type
-cpu_target = "generic"
+# CPU target(s) to compile for: only passed to PackageCompiler.jl if given explicitly,
+# otherwise PackageCompiler.jl's default is used (an empty string counts as not given)
+cpu_target = length(ARGS) >= 3 && !isempty(ARGS[3]) ? ARGS[3] : nothing
+optional_kwargs = isnothing(cpu_target) ? (;) : (; cpu_target)
 
 @info("List of arguments passed to `create_library`:",
       package_or_project_dir,
@@ -102,7 +109,7 @@ lib_time = @elapsed PackageCompiler.create_library(package_or_project_dir, dest_
                                                    compat_level,
                                                    include_lazy_artifacts,
                                                    include_transitive_dependencies,
-                                                   cpu_target)
+                                                   optional_kwargs...)
 
 version_file = joinpath(dest_dir, "share", "julia", "LIBTRIXI_VERSION")
 @info "Writing version information to `$version_file`..."
