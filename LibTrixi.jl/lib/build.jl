@@ -72,6 +72,9 @@ include_lazy_artifacts = false
 # Do not include transitive dependencies unless really needed
 include_transitive_dependencies = false
 
+# Restrict build to native CPU type
+cpu_target = "native"
+
 @info("List of arguments passed to `create_library`:",
       package_or_project_dir,
       dest_dir,
@@ -84,7 +87,8 @@ include_transitive_dependencies = false
       version,
       compat_level,
       include_lazy_artifacts,
-      include_transitive_dependencies)
+      include_transitive_dependencies,
+      cpu_target)
 
 @info "Running `PackageCompiler.create_library`..."
 lib_time = @elapsed PackageCompiler.create_library(package_or_project_dir, dest_dir;
@@ -97,7 +101,8 @@ lib_time = @elapsed PackageCompiler.create_library(package_or_project_dir, dest_
                                                    version,
                                                    compat_level,
                                                    include_lazy_artifacts,
-                                                   include_transitive_dependencies)
+                                                   include_transitive_dependencies,
+                                                   cpu_target)
 
 version_file = joinpath(dest_dir, "share", "julia", "LIBTRIXI_VERSION")
 @info "Writing version information to `$version_file`..."
