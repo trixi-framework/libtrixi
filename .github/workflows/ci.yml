@@ -290,9 +290,11 @@ jobs:
 
       - name: Build (test_type == 'package-compiler')
         if: ${{ matrix.test_type == 'package-compiler' }}
+        env:
+          JULIA_IMAGE_THREADS: 1
         run: |
           cd build
-          make -j2
+          make
           du -hL ./prefix-pc/lib/libtrixi.so
 
       - name: Test external CMake project
