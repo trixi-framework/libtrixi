@@ -73,7 +73,7 @@ include_lazy_artifacts = false
 include_transitive_dependencies = false
 
 # Restrict build to native CPU type
-cpu_target = "native"
+cpu_target = "sandybridge,-xsaveopt"
 
 @info("List of arguments passed to `create_library`:",
       package_or_project_dir,
