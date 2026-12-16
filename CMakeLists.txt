@@ -28,6 +28,8 @@ project ( trixi VERSION ${LIBTRIXI_VERSION_MAJOR}.${LIBTRIXI_VERSION_MINOR}.${LI
 option( LIBTRIXI_BUILD_FORTRAN_API "Enable the build of the Fortran interface" ON )
 option( LIBTRIXI_ENABLE_TESTING "Build tests using Google Test (C) and test-drive (Fortran)" OFF )
 option( LIBTRIXI_USE_PACKAGE_COMPILER "Build standalone libtrixi.so using PackageCompiler.jl" )
+set( LIBTRIXI_PACKAGE_COMPILER_CPU_TARGET "" CACHE STRING
+     "CPU target(s) for PackageCompiler.jl, e.g., 'native' (empty: PackageCompiler.jl's default)" )
 
 # Enable C always
 enable_language( C )
@@ -115,9 +117,11 @@ if( LIBTRIXI_USE_PACKAGE_COMPILER )
                                 ${CMAKE_SOURCE_DIR}/LibTrixi.jl/lib/build.jl
                                 ${JULIA_PROJECT_PATH}
                                 ${CMAKE_BINARY_DIR}/prefix-pc
+                                "${LIBTRIXI_PACKAGE_COMPILER_CPU_TARGET}"
                         DEPENDS ${PC_INIT_BUILD}
                                 ${CMAKE_SOURCE_DIR}/LibTrixi.jl/lib/build.jl
-                        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/build-pc )
+                        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/build-pc
+                        VERBATIM )
 
     # Custom target for PackageCompiler.jl's libtrixi.so
     add_custom_target( PC_LIBTRIXI DEPENDS ${PC_LIBTRIXI_SO} )

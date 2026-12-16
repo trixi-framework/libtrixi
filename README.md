@@ -307,6 +307,14 @@ To try this out, perform the following steps:
       -DLIBTRIXI_USE_PACKAGE_COMPILER=ON -DJULIA_PROJECT_PATH=<libtrixi-julia_directory>
       ```
       to your cmake call (see above)
+
+    *CPU target*
+    - By default, PackageCompiler.jl compiles for several generic CPU targets. The CPU
+      target(s) can be set explicitly via `CPU_TARGET` (make) or
+      `-DLIBTRIXI_PACKAGE_COMPILER_CPU_TARGET` (cmake), e.g., to `native`. This may be
+      necessary if the build fails because of emitted code specific to the CPU of the build
+      machine. Note however that a library built for `native` only runs on CPUs compatible
+      with the build machine.
 3. From inside the `examples` folder you should be able to run the example (in parallel)
    with the following command:
    ```shell
